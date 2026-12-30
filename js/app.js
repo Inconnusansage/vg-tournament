@@ -1,0 +1,191 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => n.toLocaleString('en-US');
+  const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+
+  let uid = null, key = null, salt = null, prog = null, groups = null, total = 0, saveTimer = null, dirty = false, mode = 'in';
+
+  const show = v => { for (const s of ['loginView', 'loadView', 'gameView']) $(s).hidden = s !== v; };
+  const loading = m => { $('loadMsg').textContent = m; show('loadView'); };
+
+  // ---------- theme ----------
+  $('themeBtn').onclick = () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('vgtTheme', t); } catch (e) {}
+  };
+
+  // ---------- login ----------
+  for (const b of document.querySelectorAll('.tab')) b.onclick = () => setMode(b.dataset.mode);
+  function setMode(m) {
+    mode = m;
+    for (const b of document.querySelectorAll('.tab')) b.classList.toggle('on', b.dataset.mode === m);
+    $('pass2Row').hidden = $('upNote').hidden = m !== 'up';
+    $('pass2').required = m === 'up';
+    $('pass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+    $('loginBtn').textContent = m === 'up' ? 'Create account' : 'Log in';
+    $('loginErr').textContent = '';
+  }
+  $('loginForm').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('user').value.trim(), pw = $('pass').value;
+    $('loginErr').textContent = '';
+    if (!/^[\w.\- ]{3,30}$/.test(name)) return ($('loginErr').textContent = 'Username: 3 to 30 letters, numbers, spaces, . - or _');
+    if (mode === 'up' && pw !== $('pass2').value) return ($('loginErr').textContent = 'The two passwords are different.');
+    $('loginBtn').disabled = true;
+    try {
+      loading(mode === 'up' ? 'Creating your account…' : 'Logging in…');
+      uid = mode === 'up' ? await Backend.signUp(name, pw) : await Backend.signIn(name, pw);
+      loading('Unlocking your progress…');
+      const box = await Backend.load(uid);
+      if (box && box.salt) {
+        salt = box.salt; key = await VCrypto.deriveKey(pw, salt);
+        try { prog = await VCrypto.decryptJSON(key, box); }
+        catch (err) { throw new Error("Your progress couldn't be unlocked with this password."); }
+      } else {
+        salt = VCrypto.newSalt(); key = await VCrypto.deriveKey(pw, salt);
+        prog = { v: 1, picks: {}, hist: [] };
+        await saveNow();
+      }
+      SS.set('vgtKey', await VCrypto.exportRaw(key)); SS.set('vgtSalt', salt); SS.set('vgtName', name);
+      $('pass').value = $('pass2').value = '';
+      await enter(name);
+    } catch (err) {
+      await Backend.signOut().catch(() => {});
+      show('loginView'); $('loginErr').textContent = err.message;
+    } finally { $('loginBtn').disabled = false; }
+  };
+
+  $('logoutBtn').onclick = async () => {
+    loading('Saving…');
+    try { await saveNow(); } catch (e) {}
+    await Backend.signOut();
+    SS.set('vgtKey', null); SS.set('vgtSalt', null); SS.set('vgtName', null);
+    uid = key = prog = null;
+    $('who').hidden = $('logoutBtn').hidden = true;
+    setMode('in'); show('loginView');
+  };
+
+  // ---------- bracket ----------
+  async function loadBracket() {
+    const k = await Backend.bracketKey();
+    if (!k) throw new Error("The tournament isn't open yet (no bracket key in Firebase).");
+    const box = await (await fetch('data/bracket.enc.json', { cache: 'no-cache' })).json();
+    const data = await VCrypto.decryptJSON(await VCrypto.importRaw(k), box);
+    groups = data.groups; total = Engine.totalDuels(groups);
+  }
+
+  async function enter(name) {
+    loading('Loading the tournament…');
+    if (!groups) await loadBracket();
+    $('who').textContent = name; $('who').hidden = $('logoutBtn').hidden = false;
+    $('totalN').textContent = fmt(total);
+    show('gameView'); render(); setSave('Saved');
+  }
+
+  // ---------- saving ----------
+  const setSave = t => { $('saveState').textContent = t; };
+  async function saveNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    prog.t = Date.now();
+    const box = await VCrypto.encryptJSON(key, prog);
+    box.salt = salt;
+    await Backend.save(uid, box);
+    dirty = false;
+  }
+  function queueSave() {
+    dirty = true; setSave('Saving…');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try { await saveNow(); setSave('Saved ✓'); }
+      catch (e) { setSave('Not saved, retrying…'); setTimeout(queueSave, 5000); }
+    }, 900);
+  }
+  const flush = () => { if (dirty && key) saveNow().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide', flush);
+
+  // ---------- game ----------
+  const song = n => (window.SONGS[n] || ['?', 'Unknown song #' + n, '']);
+  function labels(c) {
+    if (c.stage === 'group') {
+      const tri = c.songs.length === 3 ? ' · 1v1v1' : '';
+      return [`Group ${c.group + 1} of ${groups.length}`, `${c.half ? 'Right' : 'Left'} half · Round ${c.round} (${c.size} songs) · Duel ${c.idx + 1} of ${c.count}${tri}`];
+    }
+    if (c.stage === 'groupFinal') return [`Group ${c.group + 1} of ${groups.length}`, 'Group final'];
+    if (c.size === 3) return ['Final stage', 'Grand final · 1v1v1'];
+    if (c.size === 2) return ['Final stage', 'Grand final'];
+    return ['Final stage', `Round ${c.round} (${c.size} songs) · Duel ${c.idx + 1} of ${c.count}${c.songs.length === 3 ? ' · 1v1v1' : ''}`];
+  }
+
+  let sim = null;
+  function render() {
+    sim = Engine.simulate(groups, prog.picks);
+    $('doneN').textContent = fmt(sim.done);
+    $('barFill').style.width = (sim.done / total * 100).toFixed(2) + '%';
+    $('undoBtn').disabled = !prog.hist.length;
+    const c = sim.current;
+    $('champ').hidden = !!c;
+    $('duel').hidden = !c;
+    if (!c) {
+      const [g, s] = song(sim.champion);
+      $('whereGroup').textContent = 'Tournament complete'; $('whereRound').textContent = '';
+      $('champ').innerHTML = `<div class="trophy">🏆</div><h2>Your champion</h2><p class="big">${esc(s)}</p><p class="muted">${esc(g)}</p>`;
+      return;
+    }
+    const [a, b] = labels(c);
+    $('whereGroup').textContent = a; $('whereRound').textContent = b;
+    $('duel').className = 'duel n' + c.songs.length;
+    $('duel').innerHTML = c.songs.map((n, i) => {
+      const [g, s, yt] = song(n);
+      const media = yt
+        ? `<button class="thumb" data-yt="${esc(yt)}" aria-label="Play ${esc(s)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(yt)}/hqdefault.jpg"><span class="play">▶</span></button>`
+        : `<a class="thumb none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(g + ' ' + s + ' ost')}">No video yet. Search on YouTube ↗</a>`;
+      return `<article class="card"><div class="tag">${'ABC'[i]}</div>${media}<h3>${esc(s)}</h3><p class="muted">${esc(g)}</p><button class="primary pick" data-n="${n}">Pick this one</button></article>`;
+    }).join(c.songs.length === 2 ? '<div class="vs">VS</div>' : '');
+  }
+
+  $('duel').addEventListener('click', e => {
+    const t = e.target.closest('.thumb[data-yt]');
+    if (t) {
+      t.outerHTML = `<div class="thumb"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(t.dataset.yt)}?autoplay=1&rel=0" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+      return;
+    }
+    const p = e.target.closest('.pick');
+    if (p && sim && sim.current) {
+      const k = Engine.key(sim.current.songs);
+      prog.picks[k] = +p.dataset.n; prog.hist.push(k);
+      queueSave(); render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+  $('undoBtn').onclick = () => {
+    const k = prog.hist.pop(); if (!k) return;
+    delete prog.picks[k]; queueSave(); render();
+  };
+  $('histBtn').onclick = () => {
+    const w = (sim && sim.winners) || [];
+    $('histList').innerHTML = w.length
+      ? w.map((n, i) => { const [g, s] = song(n); return `<li><b>Group ${i + 1}</b> ${esc(s)} <span class="muted">· ${esc(g)}</span></li>`; }).join('')
+      : '<li class="muted">No group finished yet.</li>';
+    $('histDlg').showModal();
+  };
+
+  // ---------- start ----------
+  (async () => {
+    $('demoNote').hidden = Backend.mode !== 'demo';
+    loading('Loading…');
+    try {
+      const u = await Backend.currentUid(), raw = SS.get('vgtKey');
+      if (u && raw) {
+        uid = u; salt = SS.get('vgtSalt'); key = await VCrypto.importRaw(raw);
+        const box = await Backend.load(uid);
+        prog = box && box.salt ? await VCrypto.decryptJSON(key, box) : { v: 1, picks: {}, hist: [] };
+        return await enter(SS.get('vgtName') || '');
+      }
+      if (u) await Backend.signOut();
+    } catch (e) { console.warn(e); }
+    setMode('in'); show('loginView');
+  })();
+})();

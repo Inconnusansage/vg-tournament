@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Game Music Tournament</title>
+<link rel="stylesheet" href="css/style.css">
+<script>try{var t=localStorage.getItem('vgtTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">♪</span> VG Music Tournament</div>
+  <div class="who" id="who" hidden></div>
+  <button class="icon" id="themeBtn" title="Light / dark mode" aria-label="Light / dark mode"><span class="sun">☀</span><span class="moon">☾</span></button>
+  <button class="ghost" id="logoutBtn" hidden>Log off</button>
+</header>
+
+<main>
+  <!-- login -->
+  <section id="loginView" class="panel login" hidden>
+    <h1>Welcome</h1>
+    <p class="muted">4,876 video game songs. One champion. Your picks, your bracket.</p>
+    <div class="tabs"><button class="tab on" data-mode="in">Log in</button><button class="tab" data-mode="up">Create account</button></div>
+    <form id="loginForm" autocomplete="on">
+      <label>Username<input id="user" name="username" autocomplete="username" required minlength="3" maxlength="30"></label>
+      <label>Password<input id="pass" name="password" type="password" autocomplete="current-password" required minlength="6"></label>
+      <label id="pass2Row" hidden>Repeat password<input id="pass2" type="password" autocomplete="new-password" minlength="6"></label>
+      <p class="warn" id="upNote" hidden>Your progress is locked with your password. Nobody can reset it, so if you forget it, your progress is gone.</p>
+      <p class="err" id="loginErr" role="alert"></p>
+      <button class="primary" id="loginBtn" type="submit">Log in</button>
+    </form>
+    <p class="demo" id="demoNote" hidden>Demo mode: Firebase isn't connected yet, so accounts and progress are only kept in this browser.</p>
+  </section>
+
+  <!-- loading -->
+  <section id="loadView" class="panel center" hidden><div class="spin"></div><p id="loadMsg">Loading…</p></section>
+
+  <!-- game -->
+  <section id="gameView" hidden>
+    <div class="status">
+      <div class="where"><span id="whereGroup"></span><span id="whereRound" class="muted"></span></div>
+      <div class="count"><b id="doneN">0</b> / <span id="totalN">4,735</span> duels · <span id="saveState" class="muted"></span></div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+
+    <div class="duel" id="duel"></div>
+    <div id="champ" class="panel center champ" hidden></div>
+
+    <div class="actions">
+      <button class="ghost" id="undoBtn" disabled>↶ Undo last pick</button>
+      <button class="ghost" id="histBtn">Group winners</button>
+    </div>
+
+    <dialog id="histDlg">
+      <h2>Group winners</h2>
+      <ol id="histList" class="hist"></ol>
+      <form method="dialog"><button class="primary">Close</button></form>
+    </dialog>
+  </section>
+</main>
+
+<script src="js/lib/firebase-app-compat.js"></script>
+<script src="js/lib/firebase-auth-compat.js"></script>
+<script src="js/lib/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="data/songs.js"></script>
+<script src="js/crypto.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
