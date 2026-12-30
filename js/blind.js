@@ -38,7 +38,7 @@ window.Blind = (() => {
       const pl = new YT.Player(box.querySelector('.bframe'), {
         videoId: box.dataset.yt, host: 'https://www.youtube-nocookie.com',
         playerVars: { autoplay: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
-        events: { onReady: () => res(pl) }
+        events: { onReady: () => res(pl), onError: () => { const t = box.querySelector('.btime'); if (t) t.textContent = "This video can't play here, sorry! Tell the admin."; box.querySelector('.bbtn').textContent = '✕'; res(pl); } }
       });
     });
     if (!document.body.contains(box)) { try { p.destroy(); } catch (e) {} return; }
