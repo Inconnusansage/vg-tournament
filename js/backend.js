@@ -28,7 +28,9 @@ window.Backend = (() => {
       currentUid: async () => { await ready; await new Promise(r => { const u = auth.onAuthStateChanged(() => { u(); r(); }); }); return auth.currentUser && auth.currentUser.uid; },
       async load(uid) { return (await db.ref('progress/' + uid).get()).val(); },
       async save(uid, box) { await db.ref('progress/' + uid).set(box); },
-      async bracketKey() { return (await db.ref('config/bracketKey').get()).val(); }
+      async bracketKey() { return (await db.ref('config/bracketKey').get()).val(); },
+      async vote(d, uid, v) { await db.ref('votes/' + d + '/' + uid).set(v); },
+      async votes(d) { return (await db.ref('votes/' + d).get()).val() || {}; }
     };
   }
 
@@ -53,6 +55,8 @@ window.Backend = (() => {
     async currentUid() { return uidNow; },
     async load(uid) { return LS.get('vgtDemoProg:' + uid); },
     async save(uid, box) { LS.set('vgtDemoProg:' + uid, box); },
-    async bracketKey() { return window.DEMO_BRACKET_KEY || null; }
+    async bracketKey() { return window.DEMO_BRACKET_KEY || null; },
+    async vote(d, uid, v) { const all = LS.get('vgtDemoVotes') || {}; all[d] = all[d] || {}; if (v === null) delete all[d][uid]; else all[d][uid] = v; LS.set('vgtDemoVotes', all); },
+    async votes(d) { return (LS.get('vgtDemoVotes') || {})[d] || {}; }
   };
 })();

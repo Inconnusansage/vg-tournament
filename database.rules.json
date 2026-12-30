@@ -9,6 +9,15 @@
     "config": {
       ".read": "auth != null",
       ".write": false
+    },
+    "votes": {
+      "$duel": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2"
+        }
+      }
     }
   }
 }

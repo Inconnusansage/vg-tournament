@@ -278,3 +278,10 @@ dialog h2{margin-top:0;font:14px var(--title)}
 [data-theme=dark][data-night=rain] .r2{opacity:.5;filter:sepia(1) hue-rotate(150deg) saturate(4)}
 [data-theme=dark][data-night=rain] .dim{display:block;opacity:.25;background:#000}
 .noanim .nightfx{opacity:.9}
+
+.reveal .rv{display:grid;grid-template-columns:1fr 160px 48px;align-items:center;gap:12px;margin:4px 0}
+.reveal .vbar{height:12px;background:var(--bg2);box-shadow:0 0 0 3px var(--line)}
+.reveal .vbar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--accent2) 0 6px,transparent 6px 8px);transition:width .4s steps(5)}
+.reveal .rv.win .vbar i{background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)}
+.reveal .vpct{text-align:right}
+@media (max-width:760px){.reveal .rv{grid-template-columns:1fr 80px 44px}}

@@ -27,5 +27,12 @@ window.VCrypto = (() => {
   }
   const importRaw = raw64 => crypto.subtle.importKey('raw', unb64(raw64), 'AES-GCM', true, ['encrypt', 'decrypt']);
   const exportRaw = async key => b64(await crypto.subtle.exportKey('raw', key));
-  return { sha256hex, deriveKey, newSalt, encryptJSON, decryptJSON, importRaw, exportRaw };
+  // HMAC of a duel's songs with the bracket key: the same id for every player, meaningless without the key
+  let hk = null;
+  async function duelId(raw64, text) {
+    if (!hk) hk = await crypto.subtle.importKey('raw', unb64(raw64), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', hk, enc.encode('duel:' + text));
+    return [...new Uint8Array(sig)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return { duelId, sha256hex, deriveKey, newSalt, encryptJSON, decryptJSON, importRaw, exportRaw };
 })();

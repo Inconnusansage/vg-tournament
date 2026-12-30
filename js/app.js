@@ -4,7 +4,7 @@
   const fmt = n => n.toLocaleString('en-US');
   const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
 
-  let isAdmin = false;
+  let isAdmin = false, bracketRaw = null;
   let uid = null, key = null, salt = null, prog = null, groups = null, total = 0, saveTimer = null, dirty = false, mode = 'in';
 
   const show = v => { for (const s of ['loginView', 'loadView', 'gameView']) $(s).hidden = s !== v; };
@@ -84,7 +84,7 @@
 
   // ---------- bracket ----------
   async function loadBracket() {
-    const k = await Backend.bracketKey();
+    const k = await Backend.bracketKey(); bracketRaw = k;
     if (!k) throw new Error("The tournament isn't open yet (no bracket key in Firebase).");
     const box = await (await fetch('data/bracket.enc.json', { cache: 'no-cache' })).json();
     const data = await VCrypto.decryptJSON(await VCrypto.importRaw(k), box);
@@ -136,12 +136,36 @@
   }
 
   let sim = null, lastBlind = false;
-  const showReveal = (songs, win) => {
-    const box = $('reveal');
+  // after each pick: show the duel's songs (if they were hidden) and what everyone voted
+  let revealSeq = 0;
+  const showReveal = (songs, win, names) => {
+    const box = $('reveal'), my = ++revealSeq;
     if (!songs) { box.hidden = true; return; }
-    box.innerHTML = '<b>Last duel revealed</b>' + songs.map(n => { const [g, s] = song(n); return `<div class="rv${n === win ? ' win' : ''}">${n === win ? '★ ' : ''}${esc(s)} <span class="muted">· ${esc(g)}</span></div>`; }).join('');
-    box.hidden = false;
+    const sorted = songs.slice().sort((a, b) => a - b);
+    const row = (n, pct, cnt) => {
+      const [g, s] = song(n);
+      const label = names ? `${esc(s)} <span class="muted">· ${esc(g)}</span>` : `Song ${'ABC'[songs.indexOf(n)]}`;
+      return `<div class="rv${n === win ? ' win' : ''}"><div class="rvt">${n === win ? '★ ' : ''}${label}</div>` +
+        `<div class="vbar"><i style="width:${pct == null ? 0 : pct}%"></i></div><span class="vpct">${pct == null ? '…' : pct + '%'}</span></div>`;
+    };
+    const paint = (counts, total) => {
+      box.innerHTML = `<b>${names ? 'Last duel revealed' : 'Last duel'} · ${total == null ? 'counting votes…' : total + ' vote' + (total === 1 ? '' : 's')}</b>` +
+        songs.map(n => row(n, total ? Math.round(100 * (counts[sorted.indexOf(n)] || 0) / total) : (total === 0 ? 0 : null))).join('');
+      box.hidden = false;
+    };
+    paint({}, null);
+    (async () => {
+      try {
+        const d = await VCrypto.duelId(bracketRaw, sorted.join('-'));
+        await Backend.vote(d, uid, sorted.indexOf(win));
+        const all = await Backend.votes(d), counts = {};
+        let total = 0;
+        for (const v of Object.values(all)) if (typeof v === 'number') { counts[v] = (counts[v] || 0) + 1; total++; }
+        if (my === revealSeq) paint(counts, total);
+      } catch (e) { if (my === revealSeq) { box.querySelector('b').textContent = names ? 'Last duel revealed' : 'Last duel'; } console.warn(e); }
+    })();
   };
+  const unvote = async songs => { try { const s = songs.slice().sort((a, b) => a - b); await Backend.vote(await VCrypto.duelId(bracketRaw, s.join('-')), uid, null); } catch (e) {} };
   function render() {
     sim = Engine.simulate(groups, prog.picks);
     $('doneN').textContent = fmt(sim.done);
@@ -197,13 +221,14 @@
       const k = Engine.key(sim.current.songs);
       const was = sim.current.songs.slice(), wasBlind = lastBlind;
       prog.picks[k] = +p.dataset.n; prog.hist.push(k);
-      showReveal(wasBlind ? was : null, +p.dataset.n);
+      showReveal(was, +p.dataset.n, wasBlind);
       queueSave(); render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
   $('undoBtn').onclick = () => {
     const k = prog.hist.pop(); if (!k) return;
+    unvote(k.split('-').map(Number));
     delete prog.picks[k]; showReveal(null); queueSave(); render();
   };
   $('histBtn').onclick = () => {
