@@ -267,3 +267,14 @@ dialog h2{margin-top:0;font:14px var(--title)}
 .reveal .rv{opacity:.7}
 .reveal .rv.win{opacity:1;color:var(--accent);font-weight:bold}
 [data-theme=dark] .reveal .rv.win{color:var(--hi)}
+
+/* ---------- night scene canvas (dark mode) ---------- */
+.nightfx{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;image-rendering:pixelated}
+[data-theme=dark] .nightfx{display:block}
+[data-theme=dark] .s1,[data-theme=dark] .s2{display:none}
+/* neon rain night */
+[data-theme=dark][data-night=rain] .rain{display:block}
+[data-theme=dark][data-night=rain] .r1{opacity:.55;filter:sepia(1) hue-rotate(270deg) saturate(4)}
+[data-theme=dark][data-night=rain] .r2{opacity:.5;filter:sepia(1) hue-rotate(150deg) saturate(4)}
+[data-theme=dark][data-night=rain] .dim{display:block;opacity:.25;background:#000}
+.noanim .nightfx{opacity:.9}

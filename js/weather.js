@@ -24,7 +24,7 @@
   }
 
   // ----- night (dark mode) -----
-  const npick = () => { const r = Math.random(); return r < 0.4 ? 'calm' : r < 0.6 ? 'meteors' : r < 0.8 ? 'aurora' : 'ufo'; };
+  const npick = () => { const r = Math.random(); return r < 0.35 ? 'calm' : r < 0.52 ? 'meteors' : r < 0.69 ? 'aurora' : r < 0.84 ? 'ufo' : 'rain'; };
   const nforced = (location.search.match(/[?&]night=(\w+)/) || [])[1];
   root.dataset.night = nforced || npick();
   if (!nforced) setInterval(() => { root.dataset.night = npick(); }, 4 * 60 * 1000);
