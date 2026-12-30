@@ -256,3 +256,7 @@ dialog h2{margin-top:0;font:14px var(--title)}
 .noanim *,.noanim *::before,.noanim *::after{animation:none!important;transition:none!important}
 .noanim .rain,.noanim .bolt,.noanim .flash,.noanim .shoot,.noanim .ufo,.noanim .aurora,.noanim .scan{display:none!important}
 .noanim .card:hover{transform:none}
+
+/* never show the hidden video itself, even if the cover glitches (e.g. after a theme switch) */
+.bframe,.thumb.bl iframe{opacity:0!important;pointer-events:none}
+.cover{isolation:isolate;transform:translateZ(0)}
