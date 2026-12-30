@@ -127,6 +127,7 @@
     $('doneN').textContent = fmt(sim.done);
     $('barFill').style.width = (sim.done / total * 100).toFixed(2) + '%';
     $('undoBtn').disabled = !prog.hist.length;
+    $('blindSel').value = prog.blind || 'always';
     const c = sim.current;
     $('champ').hidden = !!c;
     $('duel').hidden = !c;
@@ -140,7 +141,9 @@
     $('whereGroup').textContent = a; $('whereRound').textContent = b;
     $('duel').className = 'duel n' + c.songs.length;
     Blind.reset();
-    const blind = isAdmin && c.stage === 'group' && c.round === 1;
+    const bm = prog.blind || 'always';
+    const r1 = c.stage === 'group' && c.round === 1;
+    const blind = bm === 'always' || ((bm === 'r1' || isAdmin) && r1);
     $('duel').innerHTML = c.songs.map((n, i) => {
       const [g, s, yt] = song(n);
       if (blind) {
@@ -148,7 +151,7 @@
         const bm = yt
           ? `<div class="thumb bl" data-yt="${esc(yt)}"><div class="bframe"></div><div class="cover"><button class="bbtn" aria-label="Play song ${L}">▶</button><div class="bbar"><i class="bfill"></i></div><span class="btime">0:00</span></div></div>`
           : `<div class="thumb none">No video for this song</div>`;
-        return `<article class="card"><div class="tag">${L}</div>${bm}<h3>Song ${L}</h3><p class="muted">Hidden for admin in round 1</p><button class="primary pick" data-n="${n}">Pick song ${L}</button></article>`;
+        return `<article class="card"><div class="tag">${L}</div>${bm}<h3>Song ${L}</h3><p class="muted">Name hidden</p><button class="primary pick" data-n="${n}">Pick song ${L}</button></article>`;
       }
       const media = yt
         ? `<button class="thumb" data-yt="${esc(yt)}" aria-label="Play ${esc(s)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(yt)}/hqdefault.jpg"><span class="play">▶</span></button>`
@@ -175,12 +178,14 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
+  $('blindSel').onchange = () => { prog.blind = $('blindSel').value; queueSave(); render(); };
   $('undoBtn').onclick = () => {
     const k = prog.hist.pop(); if (!k) return;
     delete prog.picks[k]; queueSave(); render();
   };
   $('histBtn').onclick = () => {
     const w = (sim && sim.winners) || [];
+    if ((prog.blind || 'always') === 'always' && sim && sim.current) { $('histList').innerHTML = '<li class="muted">Hidden while "Always hide" is on.</li>'; $('histDlg').showModal(); return; }
     $('histList').innerHTML = w.length
       ? w.map((n, i) => { const [g, s] = song(n); return `<li><b>Group ${i + 1}</b> ${esc(s)} <span class="muted">· ${esc(g)}</span></li>`; }).join('')
       : '<li class="muted">No group finished yet.</li>';
