@@ -243,3 +243,16 @@ dialog h2{margin-top:0;font:14px var(--title)}
 [data-theme=dark][data-night=ufo] .ufo{display:block;top:240px;left:-120px;width:96px;height:48px;animation:ufo 16s linear infinite,bob 1s steps(2) infinite}
 @keyframes ufo{0%{translate:0 0}45%{translate:calc(50vw + 60px) 40px}55%{translate:calc(50vw + 60px) 40px}100%{translate:calc(100vw + 240px) -20px}}
 @keyframes bob{50%{transform:translateY(-6px)}}
+
+/* ---------- settings ---------- */
+#setDlg fieldset{border:0;margin:0 0 14px;padding:12px 14px;background:var(--bg2);box-shadow:0 0 0 4px var(--line)}
+#setDlg legend{font:10px var(--title);padding:0 6px;background:var(--panel);box-shadow:0 0 0 4px var(--line)}
+#setDlg label{display:flex;align-items:center;gap:10px;margin:8px 0;cursor:pointer}
+#setDlg input[type=radio]{appearance:none;width:18px;height:18px;margin:0;background:var(--panel);box-shadow:0 0 0 3px var(--line);cursor:pointer}
+#setDlg input[type=radio]:checked{background:var(--accent);box-shadow:0 0 0 3px var(--line),inset 0 0 0 3px var(--panel)}
+#setDlg input:disabled+*,#setDlg input:disabled{opacity:.5}
+.small{font-size:18px;margin:6px 0 0}
+/* animations off */
+.noanim *,.noanim *::before,.noanim *::after{animation:none!important;transition:none!important}
+.noanim .rain,.noanim .bolt,.noanim .flash,.noanim .shoot,.noanim .ufo,.noanim .aurora,.noanim .scan{display:none!important}
+.noanim .card:hover{transform:none}

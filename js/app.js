@@ -11,11 +11,25 @@
   const loading = m => { $('loadMsg').textContent = m; show('loadView'); };
 
   // ---------- theme ----------
-  $('themeBtn').onclick = () => {
-    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = t;
-    try { localStorage.setItem('vgtTheme', t); } catch (e) {}
+  const setTheme = t => { document.documentElement.dataset.theme = t; try { localStorage.setItem('vgtTheme', t); } catch (e) {} };
+  $('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+  // ---------- settings ----------
+  const radios = n => [...document.querySelectorAll(`#setDlg input[name=${n}]`)];
+  $('setBtn').onclick = () => {
+    const root = document.documentElement;
+    radios('names').forEach(r => { r.checked = r.value === ((prog && prog.blind) || 'always'); r.disabled = !prog; });
+    $('namesNote').textContent = prog ? 'Saved with your account.' + (isAdmin ? ' Admin: round 1 always stays hidden.' : '') : 'Log in to change this.';
+    radios('anim').forEach(r => r.checked = r.value === (root.classList.contains('noanim') ? 'off' : 'on'));
+    radios('theme').forEach(r => r.checked = r.value === (root.dataset.theme === 'dark' ? 'dark' : 'light'));
+    $('setDlg').showModal();
   };
+  $('setDlg').addEventListener('change', e => {
+    const r = e.target; if (r.type !== 'radio') return;
+    if (r.name === 'names' && prog) { prog.blind = r.value; queueSave(); if (groups) render(); }
+    if (r.name === 'anim') { document.documentElement.classList.toggle('noanim', r.value === 'off'); try { localStorage.setItem('vgtAnim', r.value); } catch (e) {} }
+    if (r.name === 'theme') setTheme(r.value);
+  });
 
   // ---------- login ----------
   for (const b of document.querySelectorAll('.tab')) b.onclick = () => setMode(b.dataset.mode);
@@ -127,7 +141,6 @@
     $('doneN').textContent = fmt(sim.done);
     $('barFill').style.width = (sim.done / total * 100).toFixed(2) + '%';
     $('undoBtn').disabled = !prog.hist.length;
-    $('blindSel').value = prog.blind || 'always';
     const c = sim.current;
     $('champ').hidden = !!c;
     $('duel').hidden = !c;
@@ -178,7 +191,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
-  $('blindSel').onchange = () => { prog.blind = $('blindSel').value; queueSave(); render(); };
   $('undoBtn').onclick = () => {
     const k = prog.hist.pop(); if (!k) return;
     delete prog.picks[k]; queueSave(); render();

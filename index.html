@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video Game Music Tournament</title>
-<link rel="stylesheet" href="css/style.css?v=3">
-<script>try{var t=localStorage.getItem('vgtTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="css/style.css?v=4">
+<script>try{var t=localStorage.getItem('vgtTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;if(localStorage.getItem('vgtAnim')==='off')document.documentElement.classList.add('noanim')}catch(e){}</script>
 </head>
 <body>
 <div class="sky" aria-hidden="true"><i class="stars s1"></i><i class="stars s2"></i><i class="stars s3"></i><canvas class="rainbow"></canvas><i class="dim"></i><i class="rain r1"></i><i class="rain r2"></i><svg class="bolt" viewBox="0 0 16 48" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff6c2" d="M8 0h4v8h-4v4h-4v8h4v4h4v8h-4v8h-4v8h4v-8h4v-8h4v-4h-4v-8h-4v-4h4z"/></svg><canvas class="nmoon"></canvas><canvas class="aurora"></canvas><i class="shoot"></i><i class="shoot m2"></i><i class="shoot m3"></i><svg class="ufo" viewBox="0 0 24 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="8" y="0" width="8" height="2" fill="#29d3ff"/><rect x="6" y="2" width="12" height="3" fill="#7fe7ff"/><rect x="2" y="5" width="20" height="3" fill="#a9a3d9"/><rect x="0" y="7" width="24" height="2" fill="#6c66a8"/><rect x="3" y="7" width="2" height="2" fill="#ffd23f"/><rect x="11" y="7" width="2" height="2" fill="#ff3e9a"/><rect x="19" y="7" width="2" height="2" fill="#ffd23f"/><rect x="9" y="9" width="6" height="3" fill="rgba(41,211,255,.35)"/></svg><i class="ground"></i></div>
@@ -14,6 +14,7 @@
 <header class="top">
   <div class="brand"><span class="logo">♪</span><span class="btxt">VG MUSIC<br>TOURNAMENT</span></div>
   <div class="who" id="who" hidden></div>
+  <button class="icon" id="setBtn" title="Settings" aria-label="Settings">⚙</button>
   <button class="icon" id="themeBtn" title="Light / dark mode" aria-label="Light / dark mode"><span class="sun">☀</span><span class="moon">☾</span></button>
   <button class="ghost" id="logoutBtn" hidden>Log off</button>
 </header>
@@ -52,13 +53,6 @@
     <div class="actions">
       <button class="ghost" id="undoBtn" disabled>↶ Undo last pick</button>
       <button class="ghost" id="histBtn">Group winners</button>
-      <label class="blindsel">Song names
-        <select id="blindSel">
-          <option value="always">Hidden (default)</option>
-          <option value="r1">Hide in round 1 only</option>
-          <option value="off">Show</option>
-        </select>
-      </label>
     </div>
 
     <dialog id="histDlg">
@@ -69,16 +63,37 @@
   </section>
 </main>
 
+<dialog id="setDlg">
+  <h2>Settings</h2>
+  <fieldset id="namesSet"><legend>Song names &amp; pictures</legend>
+    <label><input type="radio" name="names" value="always"> Hidden (default)</label>
+    <label><input type="radio" name="names" value="r1"> Hidden in round 1 only</label>
+    <label><input type="radio" name="names" value="off"> Shown</label>
+    <p class="muted small" id="namesNote">Saved with your account.</p>
+  </fieldset>
+  <fieldset><legend>Animations</legend>
+    <label><input type="radio" name="anim" value="on"> On</label>
+    <label><input type="radio" name="anim" value="off"> Off</label>
+    <p class="muted small">Weather, stars and moving effects. Saved on this device.</p>
+  </fieldset>
+  <fieldset><legend>Theme</legend>
+    <label><input type="radio" name="theme" value="light"> Light (day)</label>
+    <label><input type="radio" name="theme" value="dark"> Dark (night)</label>
+  </fieldset>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+
 <script src="js/lib/firebase-app-compat.js"></script>
 <script src="js/lib/firebase-auth-compat.js"></script>
 <script src="js/lib/firebase-database-compat.js"></script>
-<script src="js/firebase-config.js?v=3"></script>
-<script src="data/songs.js?v=3"></script>
-<script src="js/crypto.js?v=3"></script>
-<script src="js/engine.js?v=3"></script>
-<script src="js/blind.js?v=3"></script>
-<script src="js/backend.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
-<script src="js/weather.js?v=3"></script>
+<script src="js/firebase-config.js?v=4"></script>
+<script src="data/songs.js?v=4"></script>
+<script src="js/crypto.js?v=4"></script>
+<script src="js/engine.js?v=4"></script>
+<script src="js/blind.js?v=4"></script>
+<script src="js/backend.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
+<script src="js/weather.js?v=4"></script>
 </body>
 </html>

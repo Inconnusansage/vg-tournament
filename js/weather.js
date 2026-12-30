@@ -47,7 +47,7 @@
     const cols = ['#3dff9a', '#29d3ff', '#9b6bff'];
     let t = 0;
     setInterval(() => {
-      if (root.dataset.night !== 'aurora' || root.dataset.theme !== 'dark') return;
+      if (root.dataset.night !== 'aurora' || root.dataset.theme !== 'dark' || root.classList.contains('noanim')) return;
       a.clearRect(0, 0, AW, AH); t += 0.15;
       for (let x = 0; x < AW; x++) {
         const base = 14 + Math.sin(x / 13 + t) * 6 + Math.sin(x / 5 - t * 1.7) * 2;
@@ -69,6 +69,6 @@
     setTimeout(() => { root.classList.add('flashing'); setTimeout(() => root.classList.remove('flashing'), 260); }, 230);
   };
   (function loop() {
-    setTimeout(() => { if (root.dataset.weather === 'storm' && root.dataset.theme !== 'dark') strike(); loop(); }, 2500 + Math.random() * 6000);
+    setTimeout(() => { if (root.dataset.weather === 'storm' && root.dataset.theme !== 'dark' && !root.classList.contains('noanim')) strike(); loop(); }, 2500 + Math.random() * 6000);
   })();
 })();
