@@ -178,7 +178,9 @@
     if (bb) { Blind.toggle(bb.closest('.bl')); return; }
     const bar = e.target.closest('.bbar');
     if (bar) { const r = bar.getBoundingClientRect(); Blind.seek(bar.closest('.bl'), (e.clientX - r.left) / r.width); return; }
-    const t = e.target.closest('.thumb[data-yt]');
+    const cov = e.target.closest('.thumb.bl');
+    if (cov) { Blind.toggle(cov); return; }   // a click anywhere on a hidden card only plays/pauses
+    const t = e.target.closest('.thumb[data-yt]:not(.bl)');
     if (t) {
       t.outerHTML = `<div class="thumb"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(t.dataset.yt)}?autoplay=1&rel=0" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
       return;
