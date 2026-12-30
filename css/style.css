@@ -260,3 +260,10 @@ dialog h2{margin-top:0;font:14px var(--title)}
 /* never show the hidden video itself, even if the cover glitches (e.g. after a theme switch) */
 .bframe,.thumb.bl iframe{opacity:0!important;pointer-events:none}
 .cover{isolation:isolate;transform:translateZ(0)}
+
+/* reveal of the previous hidden duel */
+.reveal{margin:0 0 22px;padding:12px 16px;background:var(--panel);box-shadow:0 -4px 0 0 var(--line),0 4px 0 0 var(--line),-4px 0 0 0 var(--line),4px 0 0 0 var(--line);animation:pop .25s steps(3)}
+.reveal b{display:block;font:9px var(--title);margin-bottom:6px;color:var(--muted)}
+.reveal .rv{opacity:.7}
+.reveal .rv.win{opacity:1;color:var(--accent);font-weight:bold}
+[data-theme=dark] .reveal .rv.win{color:var(--hi)}

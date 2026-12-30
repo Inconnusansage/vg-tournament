@@ -135,7 +135,13 @@
     return ['Final stage', `Round ${c.round} (${c.size} songs) · Duel ${c.idx + 1} of ${c.count}${c.songs.length === 3 ? ' · 1v1v1' : ''}`];
   }
 
-  let sim = null;
+  let sim = null, lastBlind = false;
+  const showReveal = (songs, win) => {
+    const box = $('reveal');
+    if (!songs) { box.hidden = true; return; }
+    box.innerHTML = '<b>Last duel revealed</b>' + songs.map(n => { const [g, s] = song(n); return `<div class="rv${n === win ? ' win' : ''}">${n === win ? '★ ' : ''}${esc(s)} <span class="muted">· ${esc(g)}</span></div>`; }).join('');
+    box.hidden = false;
+  };
   function render() {
     sim = Engine.simulate(groups, prog.picks);
     $('doneN').textContent = fmt(sim.done);
@@ -157,6 +163,7 @@
     const bm = prog.blind || 'always';
     const r1 = c.stage === 'group' && c.round === 1;
     const blind = bm === 'always' || ((bm === 'r1' || isAdmin) && r1);
+    lastBlind = blind;
     $('duel').innerHTML = c.songs.map((n, i) => {
       const [g, s, yt] = song(n);
       if (blind) {
@@ -188,14 +195,16 @@
     const p = e.target.closest('.pick');
     if (p && sim && sim.current) {
       const k = Engine.key(sim.current.songs);
+      const was = sim.current.songs.slice(), wasBlind = lastBlind;
       prog.picks[k] = +p.dataset.n; prog.hist.push(k);
+      showReveal(wasBlind ? was : null, +p.dataset.n);
       queueSave(); render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
   $('undoBtn').onclick = () => {
     const k = prog.hist.pop(); if (!k) return;
-    delete prog.picks[k]; queueSave(); render();
+    delete prog.picks[k]; showReveal(null); queueSave(); render();
   };
   $('histBtn').onclick = () => {
     const w = (sim && sim.winners) || [];
