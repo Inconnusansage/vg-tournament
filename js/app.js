@@ -4,6 +4,7 @@
   const fmt = n => n.toLocaleString('en-US');
   const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
 
+  let isAdmin = false;
   let uid = null, key = null, salt = null, prog = null, groups = null, total = 0, saveTimer = null, dirty = false, mode = 'in';
 
   const show = v => { for (const s of ['loginView', 'loadView', 'gameView']) $(s).hidden = s !== v; };
@@ -79,6 +80,7 @@
   async function enter(name) {
     loading('Loading the tournament…');
     if (!groups) await loadBracket();
+    isAdmin = String(name).trim().toLowerCase() === 'admin';
     $('who').textContent = name; $('who').hidden = $('logoutBtn').hidden = false;
     $('totalN').textContent = fmt(total);
     show('gameView'); render(); setSave('Saved');
@@ -137,8 +139,17 @@
     const [a, b] = labels(c);
     $('whereGroup').textContent = a; $('whereRound').textContent = b;
     $('duel').className = 'duel n' + c.songs.length;
+    Blind.reset();
+    const blind = isAdmin && c.stage === 'group' && c.round === 1;
     $('duel').innerHTML = c.songs.map((n, i) => {
       const [g, s, yt] = song(n);
+      if (blind) {
+        const L = 'ABC'[i];
+        const bm = yt
+          ? `<div class="thumb bl" data-yt="${esc(yt)}"><div class="bframe"></div><div class="cover"><button class="bbtn" aria-label="Play song ${L}">▶</button><div class="bbar"><i class="bfill"></i></div><span class="btime">0:00</span></div></div>`
+          : `<div class="thumb none">No video for this song</div>`;
+        return `<article class="card"><div class="tag">${L}</div>${bm}<h3>Song ${L}</h3><p class="muted">Hidden for admin in round 1</p><button class="primary pick" data-n="${n}">Pick song ${L}</button></article>`;
+      }
       const media = yt
         ? `<button class="thumb" data-yt="${esc(yt)}" aria-label="Play ${esc(s)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(yt)}/hqdefault.jpg"><span class="play">▶</span></button>`
         : `<a class="thumb none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(g + ' ' + s + ' ost')}">No video yet. Search on YouTube ↗</a>`;
@@ -147,6 +158,10 @@
   }
 
   $('duel').addEventListener('click', e => {
+    const bb = e.target.closest('.bbtn');
+    if (bb) { Blind.toggle(bb.closest('.bl')); return; }
+    const bar = e.target.closest('.bbar');
+    if (bar) { const r = bar.getBoundingClientRect(); Blind.seek(bar.closest('.bl'), (e.clientX - r.left) / r.width); return; }
     const t = e.target.closest('.thumb[data-yt]');
     if (t) {
       t.outerHTML = `<div class="thumb"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(t.dataset.yt)}?autoplay=1&rel=0" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
