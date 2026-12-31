@@ -98,6 +98,21 @@
     $('who').textContent = name; $('who').hidden = $('logoutBtn').hidden = false;
     $('totalN').textContent = fmt(total);
     show('gameView'); render(); setSave('Saved');
+    syncVotes();
+  }
+
+  // ---------- count every earlier pick as a vote (picks made before votes existed, or on another device) ----------
+  async function syncVotes() {
+    try {
+      const keys = Object.keys(prog.picks || {}); if (!keys.length || !bracketRaw) return;
+      const map = {};
+      for (const k of keys) {
+        const songs = k.split('-').map(Number), i = songs.indexOf(prog.picks[k]);
+        if (i >= 0) map[await VCrypto.duelId(bracketRaw, k)] = i;
+      }
+      const ents = Object.entries(map);
+      for (let s = 0; s < ents.length; s += 400) await Backend.voteMany(uid, Object.fromEntries(ents.slice(s, s + 400)));
+    } catch (e) { console.warn('vote sync', e); }
   }
 
   // ---------- saving ----------
