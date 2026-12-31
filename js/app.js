@@ -231,14 +231,58 @@
     unvote(k.split('-').map(Number));
     delete prog.picks[k]; showReveal(null); queueSave(); render();
   };
-  $('histBtn').onclick = () => {
-    const w = (sim && sim.winners) || [];
-    if ((prog.blind || 'always') === 'always' && sim && sim.current) { $('histList').innerHTML = '<li class="muted">Hidden while "Always hide" is on.</li>'; $('histDlg').showModal(); return; }
-    $('histList').innerHTML = w.length
-      ? w.map((n, i) => { const [g, s] = song(n); return `<li><b>Group ${i + 1}</b> ${esc(s)} <span class="muted">· ${esc(g)}</span></li>`; }).join('')
-      : '<li class="muted">No group finished yet.</li>';
-    $('histDlg').showModal();
-  };
+  // ---------- Groups menu: browse groups, rounds and past duels (with everyone's votes) ----------
+  let gView = null;   // null = list of groups, number = group index, 'final' = final stage
+  const gData = gi => gi === 'final' ? Engine.browseFinal(sim.winners, groups.length, prog.picks) : Engine.browseGroup(groups[gi], prog.picks);
+  const curKey = () => sim && sim.current ? Engine.key(sim.current.songs) : '';
+  function grpList() {
+    gView = null; $('grpBack').hidden = true; $('grpTitle').textContent = 'Groups';
+    const tiles = groups.map((g, gi) => {
+      const d = gData(gi), pc = Math.round(100 * d.done / d.total), [wg, ws] = d.winner !== undefined ? song(d.winner) : [];
+      const here = sim.current && sim.current.group === gi;
+      return `<button class="gtile${here ? ' here' : ''}${d.done === d.total ? ' full' : ''}" data-g="${gi}"><b>Group ${gi + 1}</b><span class="gsz">${g.length} songs</span>` +
+        `<span class="mbar"><i style="width:${pc}%"></i></span><span class="gcount">${d.done} / ${d.total}${here ? ' · you are here' : ''}</span>` +
+        (ws ? `<span class="gwin">★ ${esc(ws)}</span>` : '') + '</button>';
+    }).join('');
+    const f = gData('final'), fpc = Math.round(100 * f.done / f.total);
+    $('grpBody').innerHTML = `<div class="ggrid">${tiles}<button class="gtile final" data-g="final"><b>Final stage</b><span class="gsz">${groups.length} group winners</span><span class="mbar"><i style="width:${fpc}%"></i></span><span class="gcount">${f.done} / ${f.total}</span></button></div>`;
+  }
+  function grpOpen(gi) {
+    gView = gi; $('grpBack').hidden = false;
+    const d = gData(gi), ck = curKey();
+    $('grpTitle').textContent = gi === 'final' ? 'Final stage' : `Group ${gi + 1}`;
+    if (!d.secs.length) { $('grpBody').innerHTML = '<p class="muted">Not reached yet. The match-ups appear here as you play.</p>'; return; }
+    $('grpBody').innerHTML = `<div class="mbar big"><i style="width:${Math.round(100 * d.done / d.total)}%"></i></div><p class="muted small">${d.done} of ${d.total} duels picked. Click a picked duel to see the songs and what everyone voted.</p>` +
+      d.secs.map((s, si) => `<h3 class="rsec">${esc(s.label)} <span class="muted">(${s.size} songs)</span></h3><div class="dgrid">` +
+        s.duels.map((x, di) => {
+          const k = Engine.key(x.songs), cur = k === ck, picked = x.pick !== undefined;
+          return `<button class="dbtn${picked ? ' done' : ''}${cur ? ' cur' : ''}" ${picked ? `data-k="${k}" data-w="${x.pick}"` : 'disabled'} title="${picked ? 'See this duel' : cur ? 'This is your next duel' : 'Not played yet'}">Duel ${di + 1}${x.songs.length === 3 ? ' · 1v1v1' : ''}${picked ? ' ✓' : cur ? ' ▶' : ''}</button>`;
+        }).join('') + '</div><div class="dsee" id="dsee' + si + '" hidden></div>').join('');
+  }
+  async function grpDuel(btn) {
+    const box = btn.parentElement.nextElementSibling, songs = btn.dataset.k.split('-').map(Number), win = +btn.dataset.w;
+    document.querySelectorAll('#grpBody .dbtn.on').forEach(b => b.classList.remove('on')); btn.classList.add('on');
+    document.querySelectorAll('#grpBody .dsee').forEach(b => { if (b !== box) b.hidden = true; });
+    const paint = (counts, total) => {
+      box.innerHTML = `<b>${btn.textContent.replace(/[✓▶]/g, '').trim()} · ${total == null ? 'counting votes…' : total + ' vote' + (total === 1 ? '' : 's')}</b>` + songs.map((n, i) => {
+        const [g, s] = song(n), pct = total ? Math.round(100 * (counts[i] || 0) / total) : (total === 0 ? 0 : null);
+        return `<div class="rv${n === win ? ' win' : ''}"><div class="rvt">${n === win ? '★ ' : ''}${esc(s)} <span class="muted">· ${esc(g)}</span></div><div class="vbar"><i style="width:${pct || 0}%"></i></div><span class="vpct">${pct == null ? '…' : pct + '%'}</span></div>`;
+      }).join('');
+      box.hidden = false;
+    };
+    paint({}, null);
+    try {
+      const all = await Backend.votes(await VCrypto.duelId(bracketRaw, songs.join('-'))), counts = {};
+      let total = 0; for (const v of Object.values(all)) if (typeof v === 'number') { counts[v] = (counts[v] || 0) + 1; total++; }
+      paint(counts, total);
+    } catch (e) { paint({}, 0); }
+  }
+  $('histBtn').onclick = () => { grpList(); $('grpDlg').showModal(); };
+  $('grpBack').onclick = () => grpList();
+  $('grpBody').addEventListener('click', e => {
+    const t = e.target.closest('.gtile'); if (t) { grpOpen(t.dataset.g === 'final' ? 'final' : +t.dataset.g); $('grpDlg').scrollTop = 0; return; }
+    const d = e.target.closest('.dbtn[data-k]'); if (d) grpDuel(d);
+  });
 
   // ---------- start ----------
   (async () => {

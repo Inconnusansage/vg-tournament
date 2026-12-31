@@ -67,5 +67,42 @@ window.Engine = (() => {
     }
     return { done, winners, champion: list[0], current: null };
   }
-  return { key, halves, roundDuels, totalDuels, simulate };
+  // For the Groups menu: every duel of a group whose two (or three) songs are already known,
+  // in play order (round by round, left half then right half), with the player's pick if any.
+  function rounds(list, picks) {
+    const out = [];
+    while (list.length > 1) {
+      const ds = roundDuels(list), r = { size: list.length, duels: [] }, next = [];
+      let open = false;
+      for (const d of ds) { const w = picks[key(d)]; const p = d.includes(w) ? w : undefined; r.duels.push({ songs: d, pick: p }); if (p === undefined) open = true; else next.push(p); }
+      out.push(r);
+      if (open) return { rounds: out, winner: undefined };
+      list = next;
+    }
+    return { rounds: out, winner: list[0] };
+  }
+  function browseGroup(g, picks) {
+    const [a, b] = halves(g), A = rounds(a, picks), B = rounds(b, picks), secs = [];
+    const n = Math.max(A.rounds.length, B.rounds.length);
+    for (let i = 0; i < n; i++) {
+      if (A.rounds[i]) secs.push({ label: `Round ${i + 1} · Left half`, ...A.rounds[i] });
+      if (B.rounds[i]) secs.push({ label: `Round ${i + 1} · Right half`, ...B.rounds[i] });
+    }
+    let winner;
+    if (A.winner !== undefined && B.winner !== undefined) {
+      const d = [A.winner, B.winner], w = picks[key(d)], p = d.includes(w) ? w : undefined;
+      secs.push({ label: 'Group final', size: 2, duels: [{ songs: d, pick: p }] }); winner = p;
+    }
+    const total = duelsFor(a.length) + duelsFor(b.length) + 1;
+    const done = secs.reduce((t, s) => t + s.duels.filter(d => d.pick !== undefined).length, 0);
+    return { secs, total, done, winner };
+  }
+  function browseFinal(winners, nGroups, picks) {
+    const total = duelsFor(nGroups);
+    if (winners.length < nGroups) return { secs: [], total, done: 0, winner: undefined };
+    const R = rounds(winners, picks);
+    const secs = R.rounds.map((r, i) => ({ label: r.size <= 3 ? 'Grand final' : `Final stage · Round ${i + 1}`, ...r }));
+    return { secs, total, done: secs.reduce((t, s) => t + s.duels.filter(d => d.pick !== undefined).length, 0), winner: R.winner };
+  }
+  return { key, halves, roundDuels, totalDuels, simulate, browseGroup, browseFinal };
 })();
