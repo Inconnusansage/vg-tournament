@@ -31,7 +31,9 @@ window.Backend = (() => {
       async bracketKey() { return (await db.ref('config/bracketKey').get()).val(); },
       async vote(d, uid, v) { await db.ref('votes/' + d + '/' + uid).set(v); },
       async votes(d) { return (await db.ref('votes/' + d).get()).val() || {}; },
-      async voteMany(uid, map) { const u = {}; for (const [d, v] of Object.entries(map)) u['votes/' + d + '/' + uid] = v; if (Object.keys(u).length) await db.ref().update(u); }
+      async voteMany(uid, map) { const u = {}; for (const [d, v] of Object.entries(map)) u['votes/' + d + '/' + uid] = v; if (Object.keys(u).length) await db.ref().update(u); },
+      async saveRecovery(uid, blob) { await db.ref('recovery/' + uid).set(blob); },
+      async allRecovery() { return (await db.ref('recovery').get()).val() || {}; }
     };
   }
 
@@ -59,6 +61,8 @@ window.Backend = (() => {
     async bracketKey() { return window.DEMO_BRACKET_KEY || null; },
     async vote(d, uid, v) { const all = LS.get('vgtDemoVotes') || {}; all[d] = all[d] || {}; if (v === null) delete all[d][uid]; else all[d][uid] = v; LS.set('vgtDemoVotes', all); },
     async votes(d) { return (LS.get('vgtDemoVotes') || {})[d] || {}; },
-    async voteMany(uid, map) { const all = LS.get('vgtDemoVotes') || {}; for (const [d, v] of Object.entries(map)) { all[d] = all[d] || {}; all[d][uid] = v; } LS.set('vgtDemoVotes', all); }
+    async voteMany(uid, map) { const all = LS.get('vgtDemoVotes') || {}; for (const [d, v] of Object.entries(map)) { all[d] = all[d] || {}; all[d][uid] = v; } LS.set('vgtDemoVotes', all); },
+    async saveRecovery(uid, blob) { const all = LS.get('vgtDemoRecovery') || {}; all[uid] = blob; LS.set('vgtDemoRecovery', all); },
+    async allRecovery() { return LS.get('vgtDemoRecovery') || {}; }
   };
 })();

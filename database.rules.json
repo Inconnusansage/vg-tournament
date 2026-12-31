@@ -18,6 +18,12 @@
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2"
         }
       }
+    },
+    "recovery": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && !data.exists()"
+      }
     }
   }
 }

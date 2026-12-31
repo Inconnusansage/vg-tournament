@@ -36,7 +36,7 @@
   function setMode(m) {
     mode = m;
     for (const b of document.querySelectorAll('.tab')) b.classList.toggle('on', b.dataset.mode === m);
-    $('pass2Row').hidden = $('upNote').hidden = m !== 'up';
+    $('pass2Row').hidden = $('upNote').hidden = $('pwWarn').hidden = m !== 'up';
     $('pass2').required = m === 'up';
     $('pass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
     $('loginBtn').textContent = m === 'up' ? 'Create account' : 'Log in';
@@ -63,6 +63,7 @@
         prog = { v: 1, picks: {}, hist: [] };
         await saveNow();
       }
+      if (mode === 'up') { try { await Backend.saveRecovery(uid, await VVault.encrypt({ u: name, p: pw, t: Date.now() })); } catch (e) { console.warn('recovery save', e); } }
       SS.set('vgtKey', await VCrypto.exportRaw(key)); SS.set('vgtSalt', salt); SS.set('vgtName', name);
       $('pass').value = $('pass2').value = '';
       await enter(name);
@@ -78,8 +79,39 @@
     await Backend.signOut();
     SS.set('vgtKey', null); SS.set('vgtSalt', null); SS.set('vgtName', null);
     uid = key = prog = null;
-    $('who').hidden = $('logoutBtn').hidden = true;
+    $('who').hidden = $('logoutBtn').hidden = $('recoverBtn').hidden = true;
     setMode('in'); show('loginView');
+  };
+
+  // ---------- admin: recover stored passwords (needs the private key file) ----------
+  let recRows = [];
+  $('recoverBtn').onclick = () => { $('recErr').textContent = ''; $('recBody').innerHTML = ''; $('recActions').hidden = true; $('recKey').value = ''; recRows = []; $('recDlg').showModal(); };
+  $('recKey').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    $('recErr').textContent = ''; $('recBody').innerHTML = '<p class="muted small">Unlocking…</p>'; $('recActions').hidden = true;
+    let priv;
+    try { priv = JSON.parse(await file.text()); } catch (err) { $('recBody').innerHTML = ''; $('recErr').textContent = "That file isn't a valid key."; return; }
+    try {
+      const all = await Backend.allRecovery();
+      const rows = [];
+      for (const [uid, blob] of Object.entries(all)) {
+        try { const r = await VVault.decrypt(priv, blob); rows.push({ u: r.u, p: r.p, t: r.t }); }
+        catch (err) { rows.push({ u: '(could not decrypt)', p: '', t: blob && blob.t }); }
+      }
+      rows.sort((a, b) => (a.u || '').localeCompare(b.u || ''));
+      recRows = rows;
+      if (!rows.length) { $('recBody').innerHTML = '<p class="muted small">No stored accounts yet. New sign-ups will appear here.</p>'; return; }
+      const ok = rows.filter(r => r.p !== '').length;
+      $('recBody').innerHTML = `<p class="muted small">${ok} of ${rows.length} unlocked.</p><table class="rectab"><tr><th>Username</th><th>Password</th></tr>` +
+        rows.map(r => `<tr><td>${esc(r.u)}</td><td>${esc(r.p)}</td></tr>`).join('') + '</table>';
+      $('recActions').hidden = false;
+    } catch (err) { $('recBody').innerHTML = ''; $('recErr').textContent = 'Wrong key, or the list could not be read.'; console.warn(err); }
+  });
+  $('recDownload').onclick = () => {
+    const blob = new Blob([JSON.stringify(recRows, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'vgt-passwords-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
 
   // ---------- bracket ----------
@@ -95,6 +127,7 @@
     loading('Loading the tournament…');
     if (!groups) await loadBracket();
     isAdmin = String(name).trim().toLowerCase() === 'admin';
+    $('recoverBtn').hidden = !isAdmin;
     $('who').textContent = name; $('who').hidden = $('logoutBtn').hidden = false;
     $('totalN').textContent = fmt(total);
     show('gameView'); render(); setSave('Saved');

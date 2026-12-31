@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video Game Music Tournament</title>
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 <script>try{var t=localStorage.getItem('vgtTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;if(localStorage.getItem('vgtAnim')==='off')document.documentElement.classList.add('noanim')}catch(e){}</script>
 </head>
 <body>
@@ -16,6 +16,7 @@
   <div class="who" id="who" hidden></div>
   <button class="icon" id="setBtn" title="Settings" aria-label="Settings">⚙</button>
   <button class="icon" id="themeBtn" title="Light / dark mode" aria-label="Light / dark mode"><span class="sun">☀</span><span class="moon">☾</span></button>
+  <button class="ghost" id="recoverBtn" hidden title="Admin: recover stored passwords">🔑 Recover</button>
   <button class="ghost" id="logoutBtn" hidden>Log off</button>
 </header>
 
@@ -30,6 +31,7 @@
       <label>Password<input id="pass" name="password" type="password" autocomplete="current-password" required minlength="6"></label>
       <label id="pass2Row" hidden>Repeat password<input id="pass2" type="password" autocomplete="new-password" minlength="6"></label>
       <p class="warn" id="upNote" hidden>Your progress is locked with your password. Nobody can reset it, so if you forget it, your progress is gone.</p>
+      <p class="warn" id="pwWarn" hidden>⚠️ N'utilisez pas votre vrai mot de passe. Choisissez-en un unique pour ce tournoi.</p>
       <p class="err" id="loginErr" role="alert"></p>
       <button class="primary" id="loginBtn" type="submit">Log in</button>
     </form>
@@ -63,6 +65,15 @@
   </section>
 </main>
 
+<dialog id="recDlg">
+  <div class="gdhead"><h2>Password recovery</h2><form method="dialog"><button class="ghost" aria-label="Close">✕</button></form></div>
+  <p class="muted small">Load your private key file to unlock the stored username / password list. Keep that file safe — it is the only thing that can read this.</p>
+  <label class="reckey">Private key file <input type="file" id="recKey" accept="application/json,.json"></label>
+  <p class="err" id="recErr" role="alert"></p>
+  <div id="recBody"></div>
+  <div id="recActions" hidden><button class="ghost" id="recDownload">⬇ Download list (.json)</button></div>
+</dialog>
+
 <dialog id="setDlg">
   <h2>Settings</h2>
   <fieldset id="namesSet"><legend>Song names &amp; pictures</legend>
@@ -87,14 +98,15 @@
 <script src="js/lib/firebase-app-compat.js"></script>
 <script src="js/lib/firebase-auth-compat.js"></script>
 <script src="js/lib/firebase-database-compat.js"></script>
-<script src="js/firebase-config.js?v=15"></script>
-<script src="data/songs.js?v=15"></script>
-<script src="js/crypto.js?v=15"></script>
-<script src="js/engine.js?v=15"></script>
-<script src="js/blind.js?v=15"></script>
-<script src="js/backend.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
-<script src="js/weather.js?v=15"></script>
-<script src="js/nightfx.js?v=15"></script>
+<script src="js/firebase-config.js?v=16"></script>
+<script src="data/songs.js?v=16"></script>
+<script src="js/crypto.js?v=16"></script>
+<script src="js/vault.js?v=16"></script>
+<script src="js/engine.js?v=16"></script>
+<script src="js/blind.js?v=16"></script>
+<script src="js/backend.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
+<script src="js/weather.js?v=16"></script>
+<script src="js/nightfx.js?v=16"></script>
 </body>
 </html>

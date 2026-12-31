@@ -316,3 +316,12 @@ dialog h2{margin-top:0;font:14px var(--title)}
 .dsee .rv.win .vbar i{background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)}
 .dsee .vpct{text-align:right}
 @media (max-width:760px){.dsee .rv{grid-template-columns:1fr 70px 40px}}
+
+/* admin password-recovery panel */
+.reckey{display:block;margin:.6rem 0;font-size:.9rem}
+.reckey input{display:block;margin-top:.3rem}
+.rectab{width:100%;border-collapse:collapse;margin-top:.5rem;font-size:.9rem}
+.rectab th,.rectab td{text-align:left;padding:.35rem .5rem;border-bottom:1px solid rgba(128,128,128,.25)}
+.rectab th{opacity:.7;font-weight:600}
+.rectab td:nth-child(2){font-family:ui-monospace,Consolas,monospace}
+#recActions{margin-top:.6rem}
