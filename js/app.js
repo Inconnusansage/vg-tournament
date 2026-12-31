@@ -150,7 +150,7 @@
     return ['Final stage', `Round ${c.round} (${c.size} songs) · Duel ${c.idx + 1} of ${c.count}${c.songs.length === 3 ? ' · 1v1v1' : ''}`];
   }
 
-  let sim = null, lastBlind = false;
+  let sim = null, lastBlind = false, activeSeg = null, shownDuel = null;
   // after each pick: show the duel's songs (if they were hidden) and what everyone voted
   let revealSeq = 0;
   const showReveal = (songs, win, names) => {
@@ -183,10 +183,16 @@
   const unvote = async songs => { try { const s = songs.slice().sort((a, b) => a - b); await Backend.vote(await VCrypto.duelId(bracketRaw, s.join('-')), uid, null); } catch (e) {} };
   function render() {
     sim = Engine.simulate(groups, prog.picks);
-    $('doneN').textContent = fmt(sim.done);
-    $('barFill').style.width = (sim.done / total * 100).toFixed(2) + '%';
+    let doneAll = 0;
+    for (let gi = 0; gi < groups.length; gi++) doneAll += Engine.browseGroup(groups[gi], prog.picks).done;
+    doneAll += Engine.browseFinal(sim.winners, groups.length, prog.picks).done;
+    $('doneN').textContent = fmt(doneAll);
+    $('barFill').style.width = (doneAll / total * 100).toFixed(2) + '%';
     $('undoBtn').disabled = !prog.hist.length;
-    const c = sim.current;
+    let c = null;
+    if (typeof activeSeg === 'number') { c = Engine.nextInGroup(groups, activeSeg, prog.picks); if (!c) activeSeg = null; }
+    if (!c) c = sim.current;
+    shownDuel = c;
     $('champ').hidden = !!c;
     $('duel').hidden = !c;
     if (!c) {
@@ -232,9 +238,9 @@
       return;
     }
     const p = e.target.closest('.pick');
-    if (p && sim && sim.current) {
-      const k = Engine.key(sim.current.songs);
-      const was = sim.current.songs.slice(), wasBlind = lastBlind;
+    if (p && shownDuel) {
+      const k = Engine.key(shownDuel.songs);
+      const was = shownDuel.songs.slice(), wasBlind = lastBlind;
       prog.picks[k] = +p.dataset.n; prog.hist.push(k);
       showReveal(was, +p.dataset.n, wasBlind);
       queueSave(); render();
@@ -249,12 +255,12 @@
   // ---------- Groups menu: browse groups, rounds and past duels (with everyone's votes) ----------
   let gView = null;   // null = list of groups, number = group index, 'final' = final stage
   const gData = gi => gi === 'final' ? Engine.browseFinal(sim.winners, groups.length, prog.picks) : Engine.browseGroup(groups[gi], prog.picks);
-  const curKey = () => sim && sim.current ? Engine.key(sim.current.songs) : '';
+  const curKey = () => shownDuel ? Engine.key(shownDuel.songs) : '';
   function grpList() {
     gView = null; $('grpBack').hidden = true; $('grpTitle').textContent = 'Groups';
     const tiles = groups.map((g, gi) => {
       const d = gData(gi), pc = Math.round(100 * d.done / d.total), [wg, ws] = d.winner !== undefined ? song(d.winner) : [];
-      const here = sim.current && sim.current.group === gi;
+      const here = shownDuel && shownDuel.group === gi;
       return `<button class="gtile${here ? ' here' : ''}${d.done === d.total ? ' full' : ''}" data-g="${gi}"><b>Group ${gi + 1}</b><span class="gsz">${g.length} songs</span>` +
         `<span class="mbar"><i style="width:${pc}%"></i></span><span class="gcount">${d.done} / ${d.total}${here ? ' · you are here' : ''}</span>` +
         (ws ? `<span class="gwin">★ ${esc(ws)}</span>` : '') + '</button>';
@@ -266,8 +272,10 @@
     gView = gi; $('grpBack').hidden = false;
     const d = gData(gi), ck = curKey();
     $('grpTitle').textContent = gi === 'final' ? 'Final stage' : `Group ${gi + 1}`;
-    if (!d.secs.length) { $('grpBody').innerHTML = '<p class="muted">Not reached yet. The match-ups appear here as you play.</p>'; return; }
-    $('grpBody').innerHTML = `<div class="mbar big"><i style="width:${Math.round(100 * d.done / d.total)}%"></i></div><p class="muted small">${d.done} of ${d.total} duels picked. Click a picked duel to see the songs and what everyone voted.</p>` +
+    const next = gi === 'final' ? (sim.current && sim.current.stage === 'final' ? sim.current : null) : Engine.nextInGroup(groups, gi, prog.picks);
+    const playBtn = next ? `<button class="primary playseg" data-g="${gi}">▶ ${gi === 'final' ? 'Play the final stage' : 'Play this group'}</button>` : '';
+    if (!d.secs.length) { $('grpBody').innerHTML = playBtn + '<p class="muted">Not reached yet. The match-ups appear here as you play.</p>'; return; }
+    $('grpBody').innerHTML = playBtn + `<div class="mbar big"><i style="width:${Math.round(100 * d.done / d.total)}%"></i></div><p class="muted small">${d.done} of ${d.total} duels picked. Click a picked duel to see the songs and what everyone voted.</p>` +
       d.secs.map((s, si) => `<h3 class="rsec">${esc(s.label)} <span class="muted">(${s.size} songs)</span></h3><div class="dgrid">` +
         s.duels.map((x, di) => {
           const k = Engine.key(x.songs), cur = k === ck, picked = x.pick !== undefined;
@@ -295,6 +303,7 @@
   $('histBtn').onclick = () => { grpList(); $('grpDlg').showModal(); };
   $('grpBack').onclick = () => grpList();
   $('grpBody').addEventListener('click', e => {
+    const ps = e.target.closest('.playseg'); if (ps) { activeSeg = ps.dataset.g === 'final' ? null : +ps.dataset.g; $('grpDlg').close(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const t = e.target.closest('.gtile'); if (t) { grpOpen(t.dataset.g === 'final' ? 'final' : +t.dataset.g); $('grpDlg').scrollTop = 0; return; }
     const d = e.target.closest('.dbtn[data-k]'); if (d) grpDuel(d);
   });

@@ -104,5 +104,27 @@ window.Engine = (() => {
     const secs = R.rounds.map((r, i) => ({ label: r.size <= 3 ? 'Grand final' : `Final stage · Round ${i + 1}`, ...r }));
     return { secs, total, done: secs.reduce((t, s) => t + s.duels.filter(d => d.pick !== undefined).length, 0), winner: R.winner };
   }
-  return { key, halves, roundDuels, totalDuels, simulate, browseGroup, browseFinal };
+  // First duel of one group that is reachable but not picked yet (same shape as simulate().current), or null if the group is done.
+  function nextInGroup(groups, gi, picks) {
+    const pickOf = d => { const w = picks[key(d)]; return d.includes(w) ? w : undefined; };
+    const hs = halves(groups[gi]).map(h => h.slice());
+    let round = 1;
+    while (hs.some(h => h.length > 1)) {
+      for (let hi = 0; hi < hs.length; hi++) {
+        if (hs[hi].length < 2) continue;
+        const ds = roundDuels(hs[hi]), next = [];
+        for (let di = 0; di < ds.length; di++) {
+          const w = pickOf(ds[di]);
+          if (w === undefined) return { songs: ds[di], stage: 'group', group: gi, half: hi, round, size: hs[hi].length, idx: di, count: ds.length };
+          next.push(w);
+        }
+        hs[hi] = next;
+      }
+      round++;
+    }
+    const fin = [hs[0][0], hs[1][0]];
+    if (pickOf(fin) === undefined) return { songs: fin, stage: 'groupFinal', group: gi };
+    return null;
+  }
+  return { key, halves, roundDuels, totalDuels, simulate, browseGroup, browseFinal, nextInGroup };
 })();
