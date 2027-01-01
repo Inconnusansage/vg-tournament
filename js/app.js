@@ -277,7 +277,7 @@
       if (blind) {
         const L = 'ABC'[i];
         const bm = yt
-          ? `<div class="thumb bl" data-yt="${esc(yt)}"><div class="bframe"></div><div class="cover"><button class="bbtn" aria-label="Play song ${L}">▶</button><div class="bbar"><i class="bfill"></i></div><span class="btime">0:00</span></div></div>`
+          ? `<div class="thumb bl" data-yt="${esc(yt)}"><div class="bframe"></div><div class="cover"><button class="bbtn" aria-label="Play song ${L}">▶</button><div class="bbar"><i class="bfill"></i></div><span class="btime">0:00</span></div><button class="peek" type="button" aria-label="Show video to skip an ad">👁 Show</button></div>`
           : `<div class="thumb none">No video for this song</div>`;
         return `<article class="card"><div class="tag">${L}</div>${bm}<h3>Song ${L}</h3><p class="muted">Name hidden</p><button class="primary pick" data-n="${n}">Pick song ${L}</button></article>`;
       }
@@ -289,6 +289,8 @@
   }
 
   $('duel').addEventListener('click', e => {
+    const pk = e.target.closest('.peek');
+    if (pk) { Blind.peek(pk.closest('.bl')); return; }
     const bb = e.target.closest('.bbtn');
     if (bb) { Blind.toggle(bb.closest('.bl')); return; }
     const bar = e.target.closest('.bbar');

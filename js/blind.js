@@ -49,9 +49,22 @@ window.Blind = (() => {
     const p = players.find(x => x._box === box);
     if (p && p.getDuration) p.seekTo(frac * p.getDuration(), true);
   }
+  // Temporarily reveal the video so YouTube's "Skip Ad" button is reachable,
+  // then return to hidden automatically. Used only on blind (hidden) cards.
+  function peek(box) {
+    if (!box) return;
+    const btn = box.querySelector('.peek');
+    const on = box.classList.toggle('peeking');
+    if (btn) btn.textContent = on ? '\uD83D\uDE48 Hide' : '\uD83D\uDC41 Show';
+    clearTimeout(box._peekTimer);
+    if (on) box._peekTimer = setTimeout(() => {
+      box.classList.remove('peeking');
+      if (btn) btn.textContent = '\uD83D\uDC41 Show';
+    }, 12000);
+  }
   function reset() {
     clearInterval(timer); timer = null;
-    players.splice(0).forEach(p => { try { p.destroy(); } catch (e) {} });
+    players.splice(0).forEach(p => { try { if (p._box) clearTimeout(p._box._peekTimer); p.destroy(); } catch (e) {} });
   }
-  return { toggle, seek, reset };
+  return { toggle, seek, reset, peek };
 })();

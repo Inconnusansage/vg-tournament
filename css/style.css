@@ -330,3 +330,9 @@ dialog h2{margin-top:0;font:14px var(--title)}
 #dangerSet legend{color:#ff6b6b}
 .ghost.danger{border-color:rgba(255,80,80,.5);color:#ff6b6b}
 .ghost.danger.armed{background:#ff4d4d;color:#fff;border-color:#ff4d4d}
+
+/* peek: temporarily reveal a hidden video so YouTube's Skip Ad button can be tapped */
+.peek{position:absolute;top:6px;right:6px;z-index:3;padding:5px 9px;background:var(--accent);color:var(--accentText);border:0;font:10px/1.4 var(--title);cursor:pointer;box-shadow:0 0 0 3px var(--line)}
+.peek:hover{background:var(--hi);color:#000}
+.thumb.bl.peeking .cover{display:none}
+.thumb.bl.peeking iframe{opacity:1!important;pointer-events:auto!important}
