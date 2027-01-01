@@ -22,7 +22,7 @@
     "recovery": {
       ".read": "auth != null",
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid && !data.exists()"
+        ".write": "auth != null && auth.uid === $uid && (!data.exists() || !newData.exists())"
       }
     }
   }

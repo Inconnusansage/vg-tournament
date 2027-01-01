@@ -33,7 +33,8 @@ window.Backend = (() => {
       async votes(d) { return (await db.ref('votes/' + d).get()).val() || {}; },
       async voteMany(uid, map) { const u = {}; for (const [d, v] of Object.entries(map)) u['votes/' + d + '/' + uid] = v; if (Object.keys(u).length) await db.ref().update(u); },
       async saveRecovery(uid, blob) { await db.ref('recovery/' + uid).set(blob); },
-      async allRecovery() { return (await db.ref('recovery').get()).val() || {}; }
+      async allRecovery() { return (await db.ref('recovery').get()).val() || {}; },
+      async deleteAccount(uid) { await db.ref('progress/' + uid).remove(); await db.ref('recovery/' + uid).remove(); const u = auth.currentUser; if (u) await u.delete(); }
     };
   }
 
@@ -63,6 +64,14 @@ window.Backend = (() => {
     async votes(d) { return (LS.get('vgtDemoVotes') || {})[d] || {}; },
     async voteMany(uid, map) { const all = LS.get('vgtDemoVotes') || {}; for (const [d, v] of Object.entries(map)) { all[d] = all[d] || {}; all[d][uid] = v; } LS.set('vgtDemoVotes', all); },
     async saveRecovery(uid, blob) { const all = LS.get('vgtDemoRecovery') || {}; all[uid] = blob; LS.set('vgtDemoRecovery', all); },
-    async allRecovery() { return LS.get('vgtDemoRecovery') || {}; }
+    async allRecovery() { return LS.get('vgtDemoRecovery') || {}; },
+    async deleteAccount(uid) {
+      const users = LS.get('vgtDemoUsers') || {};
+      for (const id of Object.keys(users)) if (users[id].uid === uid) delete users[id];
+      LS.set('vgtDemoUsers', users);
+      try { localStorage.removeItem('vgtDemoProg:' + uid); } catch (e) {}
+      const rec = LS.get('vgtDemoRecovery') || {}; delete rec[uid]; LS.set('vgtDemoRecovery', rec);
+      setUid(null);
+    }
   };
 })();

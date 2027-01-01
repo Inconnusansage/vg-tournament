@@ -325,3 +325,8 @@ dialog h2{margin-top:0;font:14px var(--title)}
 .rectab th{opacity:.7;font-weight:600}
 .rectab td:nth-child(2){font-family:ui-monospace,Consolas,monospace}
 #recActions{margin-top:.6rem}
+
+/* delete-account danger zone */
+#dangerSet legend{color:#ff6b6b}
+.ghost.danger{border-color:rgba(255,80,80,.5);color:#ff6b6b}
+.ghost.danger.armed{background:#ff4d4d;color:#fff;border-color:#ff4d4d}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video Game Music Tournament</title>
-<link rel="stylesheet" href="css/style.css?v=16">
+<link rel="stylesheet" href="css/style.css?v=17">
 <script>try{var t=localStorage.getItem('vgtTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;if(localStorage.getItem('vgtAnim')==='off')document.documentElement.classList.add('noanim')}catch(e){}</script>
 </head>
 <body>
@@ -31,7 +31,7 @@
       <label>Password<input id="pass" name="password" type="password" autocomplete="current-password" required minlength="6"></label>
       <label id="pass2Row" hidden>Repeat password<input id="pass2" type="password" autocomplete="new-password" minlength="6"></label>
       <p class="warn" id="upNote" hidden>Your progress is locked with your password. Nobody can reset it, so if you forget it, your progress is gone.</p>
-      <p class="warn" id="pwWarn" hidden>⚠️ N'utilisez pas votre vrai mot de passe. Choisissez-en un unique pour ce tournoi.</p>
+      <p class="warn" id="pwWarn" hidden>Not even the government has acces to the passwords.</p>
       <p class="err" id="loginErr" role="alert"></p>
       <button class="primary" id="loginBtn" type="submit">Log in</button>
     </form>
@@ -91,6 +91,11 @@
     <label><input type="radio" name="theme" value="light"> Light (day)</label>
     <label><input type="radio" name="theme" value="dark"> Dark (night)</label>
   </fieldset>
+  <fieldset id="dangerSet" hidden><legend>Delete account</legend>
+    <p class="muted small">Permanently removes your account and all your progress. This can't be undone.</p>
+    <button type="button" class="ghost danger" id="delAcctBtn">Delete my account</button>
+    <p class="muted small" id="delNote"></p>
+  </fieldset>
   <form method="dialog"><button class="primary">Close</button></form>
 </dialog>
 
@@ -98,15 +103,15 @@
 <script src="js/lib/firebase-app-compat.js"></script>
 <script src="js/lib/firebase-auth-compat.js"></script>
 <script src="js/lib/firebase-database-compat.js"></script>
-<script src="js/firebase-config.js?v=16"></script>
-<script src="data/songs.js?v=16"></script>
-<script src="js/crypto.js?v=16"></script>
-<script src="js/vault.js?v=16"></script>
-<script src="js/engine.js?v=16"></script>
-<script src="js/blind.js?v=16"></script>
-<script src="js/backend.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
-<script src="js/weather.js?v=16"></script>
-<script src="js/nightfx.js?v=16"></script>
+<script src="js/firebase-config.js?v=17"></script>
+<script src="data/songs.js?v=17"></script>
+<script src="js/crypto.js?v=17"></script>
+<script src="js/vault.js?v=17"></script>
+<script src="js/engine.js?v=17"></script>
+<script src="js/blind.js?v=17"></script>
+<script src="js/backend.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
+<script src="js/weather.js?v=17"></script>
+<script src="js/nightfx.js?v=17"></script>
 </body>
 </html>

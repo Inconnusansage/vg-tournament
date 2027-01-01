@@ -22,7 +22,37 @@
     $('namesNote').textContent = prog ? 'Saved with your account.' + (isAdmin ? ' Admin: round 1 always stays hidden.' : '') : 'Log in to change this.';
     radios('anim').forEach(r => r.checked = r.value === (root.classList.contains('noanim') ? 'off' : 'on'));
     radios('theme').forEach(r => r.checked = r.value === (root.dataset.theme === 'dark' ? 'dark' : 'light'));
+    $('dangerSet').hidden = !prog;
+    $('delNote').textContent = ''; delArm = false; clearTimeout(delTimer);
+    $('delAcctBtn').textContent = 'Delete my account'; $('delAcctBtn').classList.remove('armed');
     $('setDlg').showModal();
+  };
+
+  // ---------- delete my own account ----------
+  let delArm = false, delTimer = null;
+  $('delAcctBtn').onclick = async () => {
+    if (!delArm) {
+      delArm = true;
+      $('delAcctBtn').textContent = 'Click again to confirm — permanent';
+      $('delAcctBtn').classList.add('armed');
+      delTimer = setTimeout(() => { delArm = false; $('delAcctBtn').textContent = 'Delete my account'; $('delAcctBtn').classList.remove('armed'); }, 5000);
+      return;
+    }
+    clearTimeout(delTimer); delArm = false;
+    $('delAcctBtn').disabled = true; $('delNote').textContent = 'Deleting…';
+    try {
+      await Backend.deleteAccount(uid);
+      SS.set('vgtKey', null); SS.set('vgtSalt', null); SS.set('vgtName', null);
+      uid = key = prog = null;
+      $('setDlg').close();
+      $('who').hidden = $('logoutBtn').hidden = $('recoverBtn').hidden = true;
+      setMode('in'); show('loginView');
+    } catch (e) {
+      $('delNote').textContent = (e && e.code === 'auth/requires-recent-login')
+        ? 'For security, log off and back on, then delete again.'
+        : 'Could not delete (' + (e && (e.code || e.message)) + ').';
+      $('delAcctBtn').textContent = 'Delete my account'; $('delAcctBtn').classList.remove('armed');
+    } finally { $('delAcctBtn').disabled = false; }
   };
   $('setDlg').addEventListener('change', e => {
     const r = e.target; if (r.type !== 'radio') return;
